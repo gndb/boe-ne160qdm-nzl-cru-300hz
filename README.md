@@ -1,48 +1,43 @@
-# BOE NE160QDM-NZL · 核显 300Hz CRU 配置
+# BOE NE160QDM-NZL · 核显 300 Hz
 
-雷神 R16 内屏经 Intel UHD 输出的 2560×1600、300Hz 实验配置，提供 EDID 文件、时序参数和导入恢复说明。
+[![文件与时序校验](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/actions/workflows/validate.yml)
 
-> 2026-11-05 采集时，Windows 报告 300Hz，用户反馈可用。物理跳帧、长期运行及冷启动/唤醒尚未独立验证。这是单机实验记录，适用性需逐台确认。
+[English](README_EN.md) · [手动参数与恢复](outputs/手动参数与恢复.md) · [下载 R2](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/releases/tag/profile-2026-11-05-r2) · [实验记录](outputs/实验记录.md) · [反馈实测结果](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/issues/new?template=panel-report.yml)
 
-Experimental Intel UHD 300Hz profile for the BOE NE160QDM-NZL panel in one THUNDEROBOT R16.
+雷神 R16 在 Intel UHD 驱动内屏时，曾经只能选到 240 Hz。调整消隐后，Windows 在这台机器上提供并启用了 **2560 × 1600、300 Hz**。同样的分辨率和刷新率下，像素时钟从原生参考的 1387.200 MHz 降至 **1298.880 MHz**，降幅约 **6.37%**。
 
-## 下载与使用
+![水平消隐从 160 减至 80 像素，垂直消隐从 100 减至 40 行。蓝、橙、绿分别表示前沿、同步与后沿](images/timing-comparison.svg)
 
-从 [Releases 下载配置](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/releases/tag/profile-2026-11-05)，按[操作指南](outputs/手动参数与恢复.md)导入或手动填写。导入前先在 CRU 中导出自己的可用配置。
+**测试环境**　2026-11-05 · i9-13900HX · Intel UHD 32.0.101.7092 · BOE0D55。Windows 已读回 300 Hz，使用者反馈画面有改善。逐帧显示、长期运行、冷启动和睡眠唤醒仍待独立验证。独显直连不在这份配置的测试范围内。
 
-| 文件 | 用途 |
+## 选择使用方式
+
+先在 Windows 高级显示中确认内屏由 Intel UHD 输出，再用 [CRU](https://www.monitortests.com/forum/Thread-Custom-Resolution-Utility-CRU) 导出自己的配置，保留可用的回退档位。
+
+| 目的 | 入口 |
 |---|---|
-| [300Hz 配置 BIN](outputs/BOE0D55-current-300Hz-1298.880MHz.bin) | 512 字节 EDID 覆盖快照，另含 60、240、280、约 290.365Hz 记录 |
-| [原生时序参考](inputs/BOE0D55-native-reference-384.bin) | 384 字节历史 EDID 缓存，含原生 240/300Hz；未做恢复验证 |
-| [手动参数与恢复](outputs/手动参数与恢复.md) | 完整参数、导入步骤、恢复与显示检查 |
-| [资料来源](outputs/资料来源与验证边界.md) | 同型号记录、时序原理和测试方法 |
-| [校验值](outputs/SHA256SUMS.txt) / [参数快照](outputs/profile.json) | 文件哈希、环境、各档时序与验证状态 |
+| 保留已有配置，只试 300 Hz | [手动填写一条时序](outputs/手动参数与恢复.md#手动填写)，无需下载 BIN |
+| 复现整组分辨率和扩展数据 | [导入 512 字节实验文件](outputs/手动参数与恢复.md#整组导入)，300 Hz 在第二个 DisplayID 2.0 中 |
+| 对比原生 240 / 300 Hz | [384 字节历史参考](inputs/BOE0D55-native-reference-384.bin)仅供比较，恢复时请用自己的备份 |
+| 黑屏、缺少档位或需要撤销 | [恢复操作](outputs/手动参数与恢复.md#恢复) · [检查是否跳帧](outputs/手动参数与恢复.md#显示检查) |
 
-## 记录环境
+## 下载与校验
 
-- **设备：** THUNDEROBOT R16，i9-13900HX，BOE NE160QDM-NZL / BOE0D55。
-- **输出：** Intel UHD Graphics，驱动 32.0.101.7092。
-- **采集：** 2026-11-05 19:39:38 UTC。本仓库记录核显路径；独显直连配置单独管理。
+在 [R2 下载页](https://github.com/gndb/boe-ne160qdm-nzl-cru-300hz/releases/tag/profile-2026-11-05-r2) 选择 `BOE0D55-current-300Hz-1298.880MHz.bin` 和 `SHA256SUMS.txt`。在下载目录打开 PowerShell，运行以下命令，将输出与清单中同名文件的哈希比对。
 
-## 与原生时序的对比
+```powershell
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\BOE0D55-current-300Hz-1298.880MHz.bin).Hash
+```
 
-两组时序均为 2560×1600、300Hz；实验配置通过减少消隐降低像素时钟。
+下载两个 BIN 后，也可在同一目录运行 `sha256sum -c SHA256SUMS.txt`。R2 附件清单只写文件名，[仓库内的清单](outputs/SHA256SUMS.txt)则从仓库根目录读取 `inputs/` 和 `outputs/`。
 
-| 时序 | 水平 × 垂直总计 | 像素时钟 | 垂直消隐时间 |
-|---|---:|---:|---:|
-| 历史原生参考 | 2720 × 1700 | 1387.200MHz | 约 196.08µs |
-| 本仓库实验配置 | 2640 × 1640 | 1298.880MHz | 约 81.30µs |
-
-计算关系：`像素时钟 = 水平总计 × 垂直总计 × 刷新率`。完整前沿、同步宽度、后沿见[参数表](outputs/手动参数与恢复.md#手动填写)。
-
-这组手动时序未经厂家认证，也不属于标准 CVT-RB2。约 1304MHz 是用户试验中观察到的可用门槛，尚不能确定为 Intel 硬件上限。
-
-## 核验文件
-
-下载或克隆完整仓库后运行：
+需要检查自己的导出是否缺块，或核对[公开参数](outputs/profile.json)与 BIN 时，下载完整仓库并解压。在根目录使用 Python 3.11 或更高版本，无需安装依赖。
 
 ```console
+python analysis/check_backup.py "my-backup.bin"
 python analysis/validate_profile.py
 ```
 
-验证器只读文件，检查 SHA-256、EDID 块校验及参数一致性。物理跳帧与稳定性需按[显示检查方法](outputs/手动参数与恢复.md#显示检查)另行测试。
+第一条命令中的文件名换成自己的备份路径。它检查基础结构，无法保证恢复成功。第二条命令只核对本次发布的文件与记录。两者均不会修改显示设置。
+
+[实验对照与计算](outputs/实验记录.md) · [同型号 EDID 和公开资料](outputs/资料来源与验证边界.md) · [离线校验与打包](任务说明.md)

@@ -1,0 +1,52 @@
+name: 面板实测反馈 / Panel report
+description: 记录显示路径、实际刷新率与测试条件。Share a result on your hardware.
+title: "[Panel] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿上传含序列号、设备实例路径的原始 EDID、注册表或全屏截图。
+        Please omit serial numbers, device instance paths, raw EDIDs and registry exports.
+  - type: input
+    id: hardware
+    attributes:
+      label: 机型、CPU 和面板型号 / Laptop, CPU and panel ID
+      placeholder: THUNDEROBOT R16 · i9-13900HX · BOE0D55
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: 内屏输出路径 / Internal display connection
+      options:
+        - Intel 核显 / Intel iGPU
+        - NVIDIA 独显直连 / NVIDIA direct
+        - 其他或不确定 / Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Windows 与显卡驱动版本 / Windows and graphics driver versions
+  - type: dropdown
+    id: method
+    attributes:
+      label: 设置方式 / Method
+      options:
+        - 手动时序 / Manual timing
+        - 512 B 整组导入 / Imported 512 B profile
+        - 其他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果 / Observed result
+      description: 请列出目标和 Windows 实际显示的分辨率、刷新率、像素时钟及异常。Include selected mode, Windows readback and any symptoms.
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: 测试条件 / Test conditions
+      description: 如已测试，请写明 TestUFO 帧率、曝光时间、亮度、HDR/VRR、运行时长和重启或唤醒结果。Report only tests you ran.

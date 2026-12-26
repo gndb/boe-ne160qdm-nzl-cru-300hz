@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the published snapshot offline using only the Python standard library.
+"""Validate the 2026-11-05 published snapshot with the Python standard library.
 
 This script only reads project files. It never queries or changes Windows,
 restarts a driver, accesses the network, or verifies physical frame delivery.
@@ -22,6 +22,45 @@ AXIS_FIELDS = (
 )
 RATE_TOLERANCE = Decimal("0.0005")  # Allow a refresh rate rounded to 0.001 Hz.
 CLOCK_LIMIT_MHZ = Decimal("1304")  # User-reported trial threshold, not a proven hardware limit.
+CAPTURED_AT_UTC = "2026-11-05T19:39:38.0594870Z"
+CHECKSUM_PATH = "outputs/SHA256SUMS.txt"
+SNAPSHOT_ARTIFACTS = {
+    "current_edid": {
+        "path": "outputs/BOE0D55-current-300Hz-1298.880MHz.bin", "bytes": 512,
+        "sha256": "cc0687f0ba659de2b71005326740e95b7132b3b95acb700757342c3948a55d9d",
+    },
+    "native_reference_edid": {
+        "path": "inputs/BOE0D55-native-reference-384.bin", "bytes": 384,
+        "sha256": "900c2019eb1346195bd53363de73fb1473f77dc577e149a9367475d3c7648a8e",
+    },
+}
+SNAPSHOT_HARDWARE = {
+    "system": "THUNDEROBOT R16",
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "integrated_gpu": "Intel(R) UHD Graphics",
+    "discrete_gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+    "panel": "BOE NE160QDM-NZL", "panel_id": "BOE0D55",
+    "intel_driver": "32.0.101.7092",
+}
+SNAPSHOT_VALIDATION = {
+    "windows_mode_readback_verified": True,
+    "edid_block_checksums_verified": True,
+    "user_report": "User reports the current 300Hz configuration appears improved and usable.",
+    "independent_physical_frame_skip_test_completed": False,
+    "long_duration_stability_test_completed": False,
+    "cold_boot_and_sleep_wake_validation_completed": False,
+    "pixel_clock_threshold_mhz_user_reported": 1304,
+    "exact_hardware_pixel_clock_limit_verified": False,
+    "desktop_bpp_is_not_link_color_depth": True,
+    "settings_changed_by_this_capture": False,
+}
+SNAPSHOT_PROVENANCE = {
+    "current_edid": "Read-only concatenation of the active panel EDID_OVERRIDE numeric blocks; "
+                    "includes the currently saved 240/280/290/300Hz timing entries.",
+    "native_reference_edid": "Historical full EDID cache of the same panel, recovered earlier; "
+                             "not a fresh physical-panel read and not restore-tested.",
+    "scope": "A snapshot from one machine; not a manufacturer-certified or universal profile.",
+}
 
 
 class ValidationError(ValueError):
@@ -37,6 +76,22 @@ def object_with(value, keys, label):
     require(isinstance(value, dict), f"{label}: expected an object")
     for key in keys:
         require(key in value, f"{label}: missing {key}")
+    return value
+
+
+def exact_object(value, keys, label):
+    object_with(value, keys, label)
+    require(set(value) == set(keys), f"{label}: unexpected fields")
+    return value
+
+
+def snapshot_fields(value, expected, label):
+    """Protect the recorded evidence boundaries, including strict Boolean types."""
+    exact_object(value, expected, label)
+    for key, expected_value in expected.items():
+        actual = value[key]
+        require(type(actual) is type(expected_value) and actual == expected_value,
+                f"{label}.{key}: differs from the published snapshot")
     return value
 
 
@@ -85,8 +140,8 @@ def reject_constant(value):
 
 
 def validate_timing(profile, label):
-    object_with(profile, ("width", "height", "refresh_hz", "pixel_clock_mhz",
-                          "horizontal", "vertical"), label)
+    exact_object(profile, ("width", "height", "refresh_hz", "pixel_clock_mhz",
+                           "horizontal", "vertical"), label)
     width = integer(profile["width"], f"{label}.width", 1)
     height = integer(profile["height"], f"{label}.height", 1)
     rate = number(profile["refresh_hz"], f"{label}.refresh_hz")
@@ -95,7 +150,7 @@ def validate_timing(profile, label):
     require(clock * 1000 == (clock * 1000).to_integral_value(),
             f"{label}: Type VII clock must have 0.001 MHz granularity")
     for name, active in (("horizontal", width), ("vertical", height)):
-        axis = object_with(profile[name], AXIS_FIELDS + ("polarity",), f"{label}.{name}")
+        axis = exact_object(profile[name], AXIS_FIELDS + ("polarity",), f"{label}.{name}")
         for field in AXIS_FIELDS:
             integer(axis[field], f"{label}.{name}.{field}")
         require(axis["active"] == active, f"{label}.{name}: active size disagrees")
@@ -198,12 +253,63 @@ def matches(left, right):
             and left["vertical"] == right["vertical"])
 
 
+def snapshot_timing(clock_mhz, horizontal=(48, 32, 80), vertical=(6, 6, 88), polarity="--"):
+    """Build independent expected values; do not infer them from the supplied JSON."""
+    def axis(active, intervals, sign):
+        front, sync, back = intervals
+        blanking = front + sync + back
+        return dict(active=active, front_porch=front, sync_width=sync, back_porch=back,
+                    blanking=blanking, total=active + blanking, polarity=sign)
+    h = axis(2560, horizontal, polarity[0])
+    v = axis(1600, vertical, polarity[1])
+    clock = Decimal(clock_mhz)
+    return dict(width=2560, height=1600, pixel_clock_mhz=clock,
+                refresh_hz=clock * 1_000_000 / (h["total"] * v["total"]),
+                horizontal=h, vertical=v)
+
+
+SNAPSHOT_CURRENT = snapshot_timing("1298.880", (48, 32, 0), (6, 6, 28))
+SNAPSHOT_PRESERVED = (
+    snapshot_timing("1294.720"),
+    snapshot_timing("1109.760"),
+    snapshot_timing("1300.000", vertical=(3, 6, 37), polarity="+-"),
+)
+SNAPSHOT_NATIVE = (snapshot_timing("1387.200"), snapshot_timing("1109.760"))
+
+
+def require_modes(actual, expected, label):
+    """Every expected timing must occur exactly once, without extra modes."""
+    require(len(actual) == len(expected), f"{label}: wrong number of timing entries")
+    for timing in expected:
+        require(sum(matches(timing, candidate) for candidate in actual) == 1,
+                f"{label}: missing, changed or duplicate snapshot timing")
+
+
+def validate_checksum_manifest(root, hashes):
+    path = project_file(root, CHECKSUM_PATH, "checksum manifest")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    require(len(lines) == 2, "SHA256SUMS: expected exactly two entries without blank lines")
+    expected = {artifact["path"]: hashes[name]
+                for name, artifact in SNAPSHOT_ARTIFACTS.items()}
+    found = {}
+    for line in lines:
+        entry = re.fullmatch(r"([0-9a-fA-F]{64})  ([^\s]+)", line)
+        require(entry is not None, "SHA256SUMS: expected SHA-256, two spaces and a relative path")
+        digest, relative = entry.groups()
+        require(relative in expected, "SHA256SUMS: unexpected or noncanonical project-relative path")
+        require(relative not in found, "SHA256SUMS: duplicate path")
+        require(digest.lower() == expected[relative], f"SHA256SUMS: hash mismatch for {relative}")
+        found[relative] = digest.lower()
+    require(set(found) == set(expected), "SHA256SUMS: missing artifact")
+
+
 def validate(root, manifest_path):
     with manifest_path.open(encoding="utf-8-sig") as handle:
         manifest = json.load(handle, parse_float=Decimal, parse_constant=reject_constant,
                              object_pairs_hook=unique_object)
-    object_with(manifest, ("schema_version", "captured_at_utc", "hardware", "windows_active_mode",
-                           "current_profile", "preserved_profiles", "artifacts", "validation"), "manifest")
+    exact_object(manifest, ("schema_version", "captured_at_utc", "hardware", "windows_active_mode",
+                           "current_profile", "preserved_profiles", "artifacts", "validation",
+                           "provenance"), "manifest")
     require(type(manifest["schema_version"]) is int and manifest["schema_version"] == 1,
             "manifest: unsupported schema version")
     timestamp = manifest["captured_at_utc"]
@@ -211,18 +317,13 @@ def validate(root, manifest_path):
     captured = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
     require(captured.tzinfo is not None and captured.utcoffset() == timedelta(0),
             "captured_at_utc: timestamp must include UTC")
-    hardware = object_with(manifest["hardware"], ("system", "cpu", "integrated_gpu", "panel",
-                                                  "panel_id", "intel_driver"), "hardware")
-    for key in ("system", "cpu", "integrated_gpu", "panel", "panel_id", "intel_driver"):
-        require(isinstance(hardware[key], str) and hardware[key].strip(), f"hardware.{key}: empty value")
-    require(hardware["panel_id"] == "BOE0D55", "hardware: unexpected panel ID")
-    require("13900HX" in hardware["cpu"] and "NE160QDM-NZL" in hardware["panel"],
-            "hardware: unexpected CPU or panel")
-    require("Intel" in hardware["integrated_gpu"], "hardware: unexpected integrated GPU")
+    require(timestamp == CAPTURED_AT_UTC, "captured_at_utc: differs from the published snapshot")
+    hardware = snapshot_fields(manifest["hardware"], SNAPSHOT_HARDWARE, "hardware")
     current = manifest["current_profile"]
     validate_timing(current, "current_profile")
     require((current["width"], current["height"]) == (2560, 1600), "current_profile: wrong resolution")
     require(number(current["refresh_hz"], "current refresh") == 300, "current_profile: not 300 Hz")
+    require_modes([current], [SNAPSHOT_CURRENT], "current_profile")
     preserved = manifest["preserved_profiles"]
     require(isinstance(preserved, list) and preserved, "preserved_profiles: expected nonempty array")
     profiles = [current]
@@ -233,21 +334,25 @@ def validate(root, manifest_path):
         require(not any(matches(profile, existing) for existing in profiles),
                 f"preserved_profiles[{index}]: duplicate timing")
         profiles.append(profile)
-    mode = object_with(manifest["windows_active_mode"], ("gpu", "width", "height", "refresh_hz", "bpp"),
-                       "windows_active_mode")
-    require(isinstance(mode["gpu"], str) and "Intel" in mode["gpu"], "saved Windows mode is not Intel")
+    require_modes(preserved, SNAPSHOT_PRESERVED, "preserved_profiles")
+    mode = exact_object(manifest["windows_active_mode"], ("gpu", "width", "height", "refresh_hz", "bpp"),
+                        "windows_active_mode")
+    require(mode["gpu"] == SNAPSHOT_HARDWARE["integrated_gpu"], "saved Windows mode is not Intel UHD")
     require(integer(mode["width"], "saved mode width", 1) == 2560
             and integer(mode["height"], "saved mode height", 1) == 1600
             and number(mode["refresh_hz"], "saved mode refresh") == 300,
             "saved Windows mode is not 2560x1600 at 300 Hz")
-    integer(mode["bpp"], "saved mode bpp", 1)
-    object_with(manifest["validation"], (), "validation")
-    artifacts = object_with(manifest["artifacts"], ("current_edid", "native_reference_edid"), "artifacts")
+    require(integer(mode["bpp"], "saved mode bpp", 1) == 32, "saved desktop mode is not 32 bpp")
+    snapshot_fields(manifest["validation"], SNAPSHOT_VALIDATION, "validation")
+    snapshot_fields(manifest["provenance"], SNAPSHOT_PROVENANCE, "provenance")
+    artifacts = exact_object(manifest["artifacts"], SNAPSHOT_ARTIFACTS, "artifacts")
     hashes = {}
     decoded = {}
+    paths = []
     for name in ("current_edid", "native_reference_edid"):
-        artifact = object_with(artifacts[name], ("path", "bytes", "sha256"), name)
+        artifact = snapshot_fields(artifacts[name], SNAPSHOT_ARTIFACTS[name], name)
         path = project_file(root, artifact["path"], f"{name}.path")
+        paths.append(path)
         data = path.read_bytes()
         require(len(data) == integer(artifact["bytes"], f"{name}.bytes", 128),
                 f"{name}: byte length does not match manifest")
@@ -258,12 +363,13 @@ def validate(root, manifest_path):
         require(digest == expected_hash.lower(), f"{name}: SHA-256 mismatch")
         hashes[name] = digest
         decoded[name] = inspect_edid(data, hardware["panel_id"], name)
-    for index, profile in enumerate(profiles):
-        require(any(matches(profile, timing) for timing in decoded["current_edid"]),
-                f"profile {index}: no exact matching saved Type VII timing (including polarity/porches)")
-    require(all(any(matches(timing, profile) for profile in profiles)
-                for timing in decoded["current_edid"]),
-            "current_edid: contains a Type VII timing not described by the manifest")
+    require(len(set(paths)) == 2 and len(set(hashes.values())) == 2,
+            "artifacts: experimental and native reference EDIDs must be different files and data")
+    require_modes(decoded["current_edid"], profiles, "current_edid")
+    # The historical native 300 Hz timing exceeds the experimental trial threshold.
+    # It is checked against its own expected timing, not the 1304 MHz trial limit.
+    require_modes(decoded["native_reference_edid"], SNAPSHOT_NATIVE, "native_reference_edid")
+    validate_checksum_manifest(root, hashes)
     return current, preserved, hashes
 
 
@@ -279,8 +385,8 @@ def main():
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
     horizontal, vertical = current["horizontal"], current["vertical"]
-    print("PASS: offline manifest, timing, privacy and EDID checksum consistency")
-    print(f"Current: 2560x1600 @ {Decimal(current['refresh_hz']):.3f} Hz; "
+    print("PASS: published snapshot, SHA256SUMS, timing, privacy and EDID checksum consistency")
+    print(f"Saved profile: 2560x1600 @ {Decimal(current['refresh_hz']):.3f} Hz; "
           f"{Decimal(current['pixel_clock_mhz']):.3f} MHz; "
           f"H {horizontal['front_porch']}/{horizontal['sync_width']}/{horizontal['back_porch']} "
           f"total {horizontal['total']} {horizontal['polarity']}; "

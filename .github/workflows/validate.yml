@@ -1,0 +1,30 @@
+name: Profile checks
+
+on:
+  push:
+    branches: [main, "codex/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify published timings and repository checksums
+        run: |
+          python3 -B analysis/validate_profile.py
+          sha256sum --check outputs/SHA256SUMS.txt
+      - name: Check backups, negative cases, docs and packaging
+        run: python3 -B -m unittest discover -s analysis -v
+      - name: Verify downloads in a flat directory
+        run: |
+          python3 -B analysis/build_release.py "$RUNNER_TEMP/boe-downloads"
+          cd "$RUNNER_TEMP/boe-downloads"
+          sha256sum --check SHA256SUMS.txt

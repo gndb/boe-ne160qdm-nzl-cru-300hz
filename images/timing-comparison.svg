@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="414" viewBox="0 0 1100 414" role="img" aria-labelledby="title desc">
+  <title id="title">300 Hz timing comparison at 2560 × 1600</title>
+  <desc id="desc">Native and custom horizontal blanking are 160 and 80 pixels. Vertical blanking falls from 100 to 40 lines. Pixel clock drops from 1387.200 MHz to 1298.880 MHz. Within each chart, segment widths are proportional.</desc>
+  <style>
+    text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#e9eff8}
+    .small{font-size:18px;fill:#afbed4}.label{font-size:19px;font-weight:600}
+    .mono{font-family:Consolas,"Liberation Mono",monospace;font-size:18px;fill:#c8d8eb}
+    .accent{fill:#71ebc5}.cap{font-size:17px;font-weight:700;letter-spacing:2px}
+    .rule{stroke:#31435c;stroke-width:1}
+  </style>
+  <rect width="1100" height="414" rx="18" fill="#101d31"/>
+  <text x="40" y="45" class="cap accent">300 Hz  /  2560 × 1600</text>
+  <text x="40" y="94" font-size="36" font-weight="650">1387.200 → 1298.880 MHz</text>
+  <text x="1058" y="73" text-anchor="end" class="accent" font-size="42" font-weight="700">−6.37%</text>
+  <text x="1058" y="100" text-anchor="end" class="small">pixel clock</text>
+  <path d="M40 123H1060 M550 146V327 M40 342H1060" class="rule"/>
+  <g transform="translate(40 0)">
+    <text y="161" class="label">Horizontal blanking</text>
+    <text x="465" y="161" class="small" text-anchor="end">pixels</text>
+    <text y="201" class="small">Native</text><text x="465" y="201" text-anchor="end" class="mono">48 + 32 + 80 = 160</text>
+    <rect y="214" width="139.5" height="18" fill="#74b7ff"/><rect x="139.5" y="214" width="93" height="18" fill="#ffbe77"/><rect x="232.5" y="214" width="232.5" height="18" fill="#59d9b1"/>
+    <text y="273" class="small">Custom</text><text x="465" y="273" text-anchor="end" class="mono">48 + 32 + 0 = 80</text>
+    <rect y="286" width="465" height="18" fill="#263750"/><rect y="286" width="139.5" height="18" fill="#74b7ff"/><rect x="139.5" y="286" width="93" height="18" fill="#ffbe77"/>
+  </g>
+  <g transform="translate(595 0)">
+    <text y="161" class="label">Vertical blanking</text>
+    <text x="465" y="161" class="small" text-anchor="end">lines</text>
+    <text y="201" class="small">Native</text><text x="465" y="201" text-anchor="end" class="mono">6 + 6 + 88 = 100</text>
+    <rect y="214" width="27.9" height="18" fill="#74b7ff"/><rect x="27.9" y="214" width="27.9" height="18" fill="#ffbe77"/><rect x="55.8" y="214" width="409.2" height="18" fill="#59d9b1"/>
+    <text y="273" class="small">Custom</text><text x="465" y="273" text-anchor="end" class="mono">6 + 6 + 28 = 40</text>
+    <rect y="286" width="465" height="18" fill="#263750"/><rect y="286" width="27.9" height="18" fill="#74b7ff"/><rect x="27.9" y="286" width="27.9" height="18" fill="#ffbe77"/><rect x="55.8" y="286" width="130.2" height="18" fill="#59d9b1"/>
+  </g>
+  <g class="small">
+    <rect x="40" y="371" width="15" height="15" rx="3" fill="#74b7ff"/><text x="66" y="385">Front porch</text>
+    <rect x="235" y="371" width="15" height="15" rx="3" fill="#ffbe77"/><text x="261" y="385">Sync width</text>
+    <rect x="429" y="371" width="15" height="15" rx="3" fill="#59d9b1"/><text x="455" y="385">Back porch</text>
+    <text x="1060" y="385" class="small" text-anchor="end">BOE NE160QDM-NZL  /  Intel UHD</text>
+  </g>
+</svg>

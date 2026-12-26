@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="430" viewBox="0 0 1100 430" role="img" aria-labelledby="title desc">
+  <title id="title">CRU extension map for the 512-byte Intel profile</title>
+  <desc id="desc">The first DisplayID 2.0 block contains 280 and 240 Hz. Open the second DisplayID 2.0 block, then Detailed resolutions. The second timing is 2560 by 1600 at 300 Hz and 1298.880 MHz.</desc>
+  <style>
+    text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#172e47}
+    .cap{font-size:16px;letter-spacing:1.8px;font-weight:700;fill:#526782}
+    .title{font-size:24px;font-weight:650}
+    .mode{font-size:21px;font-weight:600}
+    .muted{font-size:18px;fill:#536881}
+    .picked{fill:#07694f}
+  </style>
+  <rect width="1100" height="430" rx="18" fill="#f1f5fa"/>
+  <text x="36" y="43" class="cap">BOE0D55  /  512-BYTE PROFILE</text>
+  <text x="1064" y="43" text-anchor="end" class="cap">CRU  ·  EXTENSION MAP</text>
+  <rect x="34" y="70" width="468" height="324" rx="14" fill="#fff" stroke="#cbd7e6"/>
+  <rect x="598" y="70" width="468" height="324" rx="14" fill="#fff" stroke="#cbd7e6"/>
+  <text x="60" y="115" class="title">1   Extension blocks</text>
+  <text x="624" y="115" class="title">2   Detailed resolutions</text>
+  <path d="M60 137H476 M624 137H1040 M60 204H476" stroke="#d2dce8"/>
+  <text x="66" y="178" class="mode">CTA-861</text>
+  <text x="66" y="237" class="mode">DisplayID 2.0</text>
+  <text x="66" y="263" class="muted">280 Hz  /  240 Hz</text>
+  <rect x="50" y="283" width="436" height="94" rx="9" fill="#dcf8ef" stroke="#209971" stroke-width="2"/>
+  <text x="66" y="321" class="mode picked">DisplayID 2.0</text>
+  <text x="66" y="351" class="muted picked">290.365 Hz  /  300 Hz</text>
+  <path d="M507 330H547V168H585 M576 159L585 168L576 177" fill="none" stroke="#148362" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="628" y="174" class="cap">DISPLAYID 2.0  ·  SECOND BLOCK</text>
+  <text x="628" y="223" class="mode">2560 × 1600 @ 290.365 Hz</text>
+  <text x="628" y="254" class="muted">1300.000 MHz</text>
+  <rect x="614" y="283" width="436" height="94" rx="9" fill="#0b6854"/>
+  <text x="630" y="321" class="mode" style="fill:#ffffff">2560 × 1600 @ 300.000 Hz</text>
+  <text x="630" y="351" class="muted" style="fill:#d1f7eb">1298.880 MHz   ·   Manual   ·   − / −</text>
+</svg>
